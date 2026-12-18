@@ -1,0 +1,162 @@
+
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+
+import {
+  ArrowLeft,
+  ShieldCheck,
+  Film
+} from "lucide-react";
+
+import Navbar from "../components/Navbar";
+import VideoPlayer from "../components/VideoPlayer";
+
+import { getVideoStream } from "../services/api";
+
+function WatchVideo() {
+
+  const { videoId } = useParams();
+
+  const [video, setVideo] = useState(null);
+  const [streamUrl, setStreamUrl] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+
+    let active = true;
+
+    async function loadVideo() {
+
+      try {
+
+        setLoading(true);
+        setError("");
+        setVideo(null);
+        setStreamUrl("");
+
+        const data = await getVideoStream(videoId);
+
+        if (!active) return;
+
+        setVideo(data.video);
+        setStreamUrl(data.stream_url);
+
+      } catch (error) {
+
+        if (active) {
+
+          setError(
+            error.message || "Unable to load video."
+          );
+
+        }
+
+      } finally {
+
+        if (active) {
+          setLoading(false);
+        }
+
+      }
+
+    }
+
+    loadVideo();
+
+    return () => {
+      active = false;
+    };
+
+  }, [videoId]);
+
+  return (
+
+    <div className="watch-page">
+
+      <Navbar />
+
+      <main className="watch-container">
+
+        <Link to="/" className="watch-back">
+
+          <ArrowLeft size={20} />
+
+          Back to Home
+
+        </Link>
+
+        {loading && (
+
+          <div className="library-message">
+
+            Loading secure video...
+
+          </div>
+
+        )}
+
+        {!loading && error && (
+
+          <div className="library-message library-error">
+
+            {error}
+
+          </div>
+
+        )}
+
+        {!loading && !error && video && (
+
+          <>
+
+            <div className="watch-security">
+
+              <ShieldCheck size={18} />
+
+              Private Video Streaming
+
+            </div>
+
+            <VideoPlayer
+              key={videoId}
+              streamUrl={streamUrl}
+            />
+
+            <div className="watch-details">
+
+              <h1>{video.title}</h1>
+
+              <div className="watch-category">
+
+                <Film size={18} />
+
+                {video.categories?.name ||
+                  "Uncategorized"}
+
+              </div>
+
+              <h3>Description</h3>
+
+              <p>
+
+                {video.description ||
+                  "No description available."}
+
+              </p>
+
+            </div>
+
+          </>
+
+        )}
+
+      </main>
+
+    </div>
+
+  );
+}
+
+export default WatchVideo;

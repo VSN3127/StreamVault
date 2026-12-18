@@ -362,3 +362,331 @@ button {
   background: #ef4444;
   border-radius: 50%;
 }
+/* =================================
+   USER PROFILE AND LOGOUT
+================================= */
+
+.profile-container {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.profile-button:hover {
+  background: #222232;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: 4px;
+}
+
+.profile-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-role {
+  font-size: 11px;
+  color: #a78bfa;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 260px;
+  max-width: calc(100vw - 30px);
+  background: #161622;
+  border: 1px solid #303040;
+  border-radius: 14px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.dropdown-user {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-bottom: 1px solid #303040;
+}
+
+.dropdown-user strong {
+  color: #ffffff;
+  font-size: 15px;
+}
+
+.dropdown-user span {
+  color: #9898ab;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.dropdown-user .role-tag {
+  align-self: flex-start;
+  background: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.dropdown-admin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  color: #a78bfa;
+  font-size: 14px;
+}
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px 18px;
+  border: none;
+  background: transparent;
+  color: #f87171;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.logout-button:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.logout-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .profile-info {
+    display: none;
+  }
+
+  .profile-button {
+    padding: 6px;
+  }
+}
+/* Admin Dashboard Button */
+
+button.dropdown-admin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  background: transparent;
+  color: #a78bfa;
+  border: none;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.dropdown-admin:hover {
+  background: rgba(139, 92, 246, 0.12);
+}
+/* Default Video Thumbnail */
+
+.default-thumbnail {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  aspect-ratio: 16 / 9;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  background: linear-gradient(
+    135deg,
+    #171426,
+    #30204d,
+    #171426
+  );
+
+  color: #a78bfa;
+}
+
+.default-thumbnail span {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+
+/* Video Library Messages */
+
+.library-message {
+  padding: 40px 20px;
+  text-align: center;
+  color: #a1a1aa;
+  background: #17171f;
+  border: 1px solid #292933;
+  border-radius: 12px;
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+
+.library-error {
+  color: #f87171;
+  border-color: #7f1d1d;
+}
+
+/* Clickable Video Card */
+
+.video-card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.video-card-link:focus-visible {
+  outline: 2px solid #a78bfa;
+}
+
+
+/* Default Thumbnail */
+
+.default-thumbnail {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  aspect-ratio: 16 / 9;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  background: linear-gradient(
+    135deg,
+    #171426,
+    #30204d,
+    #171426
+  );
+
+  color: #a78bfa;
+}
+
+.default-thumbnail span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+
+/* Watch Video Page */
+
+.watch-page {
+  min-height: 100vh;
+  background: #0e1118;
+  color: white;
+}
+
+.watch-container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 30px 24px;
+}
+
+.watch-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #a78bfa;
+  text-decoration: none;
+  margin-bottom: 24px;
+}
+
+.watch-security {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a78bfa;
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+
+/* Video Player */
+
+.secure-player {
+  width: 100%;
+  background: #000;
+  border: 1px solid #30303d;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.video-element {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  background: #000;
+}
+
+
+/* Video Information */
+
+.watch-details {
+  padding: 24px 0;
+}
+
+.watch-details h1 {
+  font-size: 28px;
+  margin-bottom: 15px;
+}
+
+.watch-category {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a78bfa;
+  margin-bottom: 24px;
+}
+
+.watch-details h3 {
+  margin-bottom: 10px;
+}
+
+.watch-details p {
+  color: #a1a1aa;
+  line-height: 1.7;
+}
+
+.library-message {
+  padding: 30px;
+  text-align: center;
+  color: #a1a1aa;
+}
+
+.library-error {
+  color: #f87171;
+}

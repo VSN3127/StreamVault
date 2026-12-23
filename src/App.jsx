@@ -1,6 +1,12 @@
 
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet
+} from "react-router-dom";
 
 // Components
 import Navbar from "./components/Navbar";
@@ -18,16 +24,20 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AddVideo from "./pages/AddVideo";
 import WatchVideo from "./pages/WatchVideo";
 
+import AllVideos from "./pages/AllVideos";
+import Categories from "./pages/Categories";
+import WatchHistory from "./pages/WatchHistory";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+
 // Services and Context
 import { checkBackend } from "./services/api";
 import { useAuth } from "./context/AuthContext";
 
-// CSS
 import "./index.css";
 
-
-// Home Page Layout
-function HomeLayout() {
+// Common Website Layout
+function MainLayout() {
 
   const [backendStatus, setBackendStatus] =
     useState("Connecting...");
@@ -35,20 +45,16 @@ function HomeLayout() {
   useEffect(() => {
 
     checkBackend()
-      .then((data) => {
+      .then(data => {
 
         if (data.status === "healthy") {
-
           setBackendStatus("Connected");
-
         } else {
-
           setBackendStatus("Unexpected response");
-
         }
 
       })
-      .catch((error) => {
+      .catch(error => {
 
         console.error(error);
         setBackendStatus("Disconnected");
@@ -83,7 +89,7 @@ function HomeLayout() {
 
           </div>
 
-          <Home />
+          <Outlet />
 
         </main>
 
@@ -94,7 +100,6 @@ function HomeLayout() {
   );
 }
 
-
 // Main Application
 function App() {
 
@@ -103,11 +108,9 @@ function App() {
   if (loading) {
 
     return (
-
       <div className="auth-page">
         Loading StreamVault...
       </div>
-
     );
 
   }
@@ -116,7 +119,7 @@ function App() {
 
     <Routes>
 
-      {/* Login Page */}
+      {/* Login */}
       <Route
         path="/login"
         element={
@@ -126,8 +129,7 @@ function App() {
         }
       />
 
-
-      {/* Signup Page */}
+      {/* Signup */}
       <Route
         path="/signup"
         element={
@@ -137,24 +139,11 @@ function App() {
         }
       />
 
-
-      {/* Protected Home Page */}
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <HomeLayout />
-          </ProtectedRoute>
-        }
-      />
-
-
       {/* Forgot Password */}
       <Route
         path="/forgot-password"
         element={<ForgotPassword />}
       />
-
 
       {/* Reset Password */}
       <Route
@@ -162,6 +151,28 @@ function App() {
         element={<ResetPassword />}
       />
 
+      {/* Protected Main Pages */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <MainLayout />
+          </ProtectedRoute>
+        }
+      >
+
+        <Route path="/" element={<Home />} />
+
+        <Route path="/videos" element={<AllVideos />} />
+
+        <Route path="/categories" element={<Categories />} />
+
+        <Route path="/history" element={<WatchHistory />} />
+
+        <Route path="/about" element={<About />} />
+
+        <Route path="/contact" element={<Contact />} />
+
+      </Route>
 
       {/* Admin Dashboard */}
       <Route
@@ -173,7 +184,6 @@ function App() {
         }
       />
 
-
       {/* Admin Video Upload */}
       <Route
         path="/admin/add-video"
@@ -184,8 +194,7 @@ function App() {
         }
       />
 
-
-      {/* Protected Watch Video Page */}
+      {/* Watch Video */}
       <Route
         path="/watch/:videoId"
         element={
@@ -195,8 +204,7 @@ function App() {
         }
       />
 
-
-      {/* Invalid URL Redirect */}
+      {/* Invalid URL */}
       <Route
         path="*"
         element={<Navigate to="/" replace />}

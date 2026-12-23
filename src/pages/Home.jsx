@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
-import { ShieldCheck } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ShieldCheck, SearchX } from "lucide-react";
 
 import VideoCard from "../components/VideoCard";
 
@@ -20,7 +21,13 @@ function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch videos and categories from backend
+  const [searchParams] = useSearchParams();
+
+  const searchQuery = searchParams.get("search") || "";
+
+  const searchText = searchQuery.trim().toLowerCase();
+
+  // Fetch videos and categories
   useEffect(() => {
 
     let active = true;
@@ -73,50 +80,66 @@ function Home() {
 
   }, []);
 
-  // Filter videos by selected category
-  const filteredVideos =
-    selectedCategory === "All"
-      ? videos
-      : videos.filter(
-          video =>
-            video.categories?.name === selectedCategory
-        );
+  // Filter videos by category and search
+  const filteredVideos = videos.filter(video => {
+
+    const matchesCategory =
+      selectedCategory === "All" ||
+      video.categories?.name === selectedCategory;
+
+    const matchesSearch =
+      (video.title || "")
+        .toLowerCase().includes(searchText) ||
+
+      (video.description || "")
+        .toLowerCase().includes(searchText) ||
+
+      (video.categories?.name || "")
+        .toLowerCase().includes(searchText);
+
+    return matchesCategory && matchesSearch;
+
+  });
 
   return (
 
     <div className="home">
 
       {/* Hero Section */}
-      <section className="hero">
+      {!searchText && (
 
-        <div className="hero-badge">
+        <section className="hero">
 
-          <ShieldCheck size={18} />
+          <div className="hero-badge">
 
-          Private Streaming Platform
+            <ShieldCheck size={18} />
 
-        </div>
+            Private Streaming Platform
 
-        <h1>Welcome to StreamVault</h1>
+          </div>
 
-        <p>
-          Discover and enjoy your exclusive video
-          collection in one place.
-        </p>
+          <h1>Welcome to StreamVault</h1>
 
-        <button
-          className="primary-button"
-          onClick={() =>
-            document.getElementById("videos")
-              .scrollIntoView({ behavior: "smooth" })
-          }
-        >
+          <p>
+            Discover and enjoy your exclusive video
+            collection in one place.
+          </p>
 
-          Explore Videos
+          <button
+            className="primary-button"
+            onClick={() =>
+              document.getElementById("videos")
+                .scrollIntoView({ behavior: "smooth" })
+            }
+          >
 
-        </button>
+            Explore Videos
 
-      </section>
+          </button>
+
+        </section>
+
+      )}
 
       {/* Dynamic Categories */}
       <section className="categories">
@@ -148,11 +171,24 @@ function Home() {
 
         <h2 className="section-title">
 
-          {selectedCategory === "All"
-            ? "Featured Videos"
-            : selectedCategory + " Videos"}
+          {searchText
+            ? `Search Results for "${searchQuery}"`
+            : selectedCategory === "All"
+              ? "Featured Videos"
+              : selectedCategory + " Videos"}
 
         </h2>
+
+        {/* Search Result Count */}
+        {searchText && !loading && !error && (
+
+          <p className="search-result-count">
+
+            {filteredVideos.length} video(s) found
+
+          </p>
+
+        )}
 
         {/* Loading Message */}
         {loading && (
@@ -172,13 +208,27 @@ function Home() {
 
         )}
 
-        {/* Empty Library */}
+        {/* Empty Results */}
         {!loading &&
           !error &&
           filteredVideos.length === 0 && (
 
-            <div className="library-message">
-              No videos available in this category.
+            <div className="library-message empty-search">
+
+              <SearchX size={48} />
+
+              <h3>
+                {searchText
+                  ? "No matching videos found"
+                  : "No videos available"}
+              </h3>
+
+              <p>
+                {searchText
+                  ? "Try searching with another keyword."
+                  : "No videos available in this category."}
+              </p>
+
             </div>
 
         )}

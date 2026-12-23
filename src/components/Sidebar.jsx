@@ -1,3 +1,4 @@
+
 import {
   Home,
   Film,
@@ -7,39 +8,50 @@ import {
   Mail
 } from "lucide-react";
 
+import { NavLink } from "react-router-dom";
+
 function Sidebar() {
+
+  function menuClass({ isActive }) {
+    return isActive
+      ? "menu-item active"
+      : "menu-item";
+  }
+
   return (
+
     <aside className="sidebar">
 
       <div className="menu-title">MENU</div>
 
-      <button className="menu-item active">
+      <NavLink to="/" end className={menuClass}>
         <Home size={20} /> Home
-      </button>
+      </NavLink>
 
-      <button className="menu-item">
+      <NavLink to="/videos" className={menuClass}>
         <Film size={20} /> All Videos
-      </button>
+      </NavLink>
 
-      <button className="menu-item">
+      <NavLink to="/categories" className={menuClass}>
         <LayoutGrid size={20} /> Categories
-      </button>
+      </NavLink>
 
-      <button className="menu-item">
+      <NavLink to="/history" className={menuClass}>
         <Clock size={20} /> Watch History
-      </button>
+      </NavLink>
 
       <div className="menu-title">OTHER</div>
 
-      <button className="menu-item">
+      <NavLink to="/about" className={menuClass}>
         <Info size={20} /> About Us
-      </button>
+      </NavLink>
 
-      <button className="menu-item">
+      <NavLink to="/contact" className={menuClass}>
         <Mail size={20} /> Contact Us
-      </button>
+      </NavLink>
 
     </aside>
+
   );
 }
 

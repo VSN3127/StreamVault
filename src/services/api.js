@@ -121,3 +121,107 @@ export async function getVideoStream(videoId) {
   );
 
 }
+
+// Get user's watch history
+export async function getWatchHistory() {
+
+  return secureRequest("/api/history");
+
+}
+
+
+// Get saved playback progress
+export async function getVideoProgress(videoId) {
+
+  return secureRequest(
+    `/api/history/${encodeURIComponent(videoId)}`
+  );
+
+}
+
+
+// Save playback progress
+export async function saveVideoProgress(videoId, seconds) {
+
+  return secureRequest(
+    `/api/history/${encodeURIComponent(videoId)}`,
+    {
+      method: "PUT",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        progress_seconds: Math.max(
+          0, Math.floor(seconds)
+        )
+      })
+    }
+  );
+
+}
+
+
+// Clear user's watch history
+export async function clearWatchHistory() {
+
+  return secureRequest(
+    "/api/history",
+    {
+      method: "DELETE"
+    }
+  );
+
+}
+
+// Get all videos for admin
+export async function getAdminVideos() {
+
+  return secureRequest(
+    "/api/admin/videos"
+  );
+
+}
+
+
+// Get single video details
+export async function getAdminVideo(videoId) {
+
+  return secureRequest(
+    `/api/admin/videos/${encodeURIComponent(videoId)}`
+  );
+
+}
+
+
+// Update video details
+export async function updateVideo(videoId, videoData) {
+
+  return secureRequest(
+    `/api/admin/videos/${encodeURIComponent(videoId)}`,
+    {
+      method: "PUT",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify(videoData)
+    }
+  );
+
+}
+
+
+// Delete video permanently
+export async function deleteVideo(videoId) {
+
+  return secureRequest(
+    `/api/admin/videos/${encodeURIComponent(videoId)}`,
+    {
+      method: "DELETE"
+    }
+  );
+
+}

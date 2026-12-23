@@ -1,7 +1,14 @@
 
 from uuid import UUID
+import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Response
+)
+
 from dependencies.auth import get_current_user
 from services.supabase_client import supabase
 
@@ -9,6 +16,34 @@ router = APIRouter(
     prefix="/api",
     tags=["Videos"]
 )
+
+logger = logging.getLogger(__name__)
+
+
+# Generate private thumbnail URL
+def get_thumbnail_url(thumbnail_path):
+
+    if not thumbnail_path:
+        return None
+
+    try:
+
+        signed = (
+            supabase.storage
+            .from_("thumbnails")
+            .create_signed_url(
+                thumbnail_path,
+                1800
+            )
+        )
+
+        return signed.get("signedURL")
+
+    except Exception:
+
+        logger.exception("Thumbnail URL generation failed")
+
+        return None
 
 
 # Get all categories
@@ -33,6 +68,7 @@ def get_categories(
 # Get all uploaded videos
 @router.get("/videos")
 def get_videos(
+    response: Response,
     current_user: dict = Depends(get_current_user)
 ):
 
@@ -40,15 +76,32 @@ def get_videos(
         supabase.table("videos")
         .select(
             "id, title, description, category_id, "
-            "duration_seconds, created_at, categories(name)"
+            "duration_seconds, thumbnail_path, "
+            "created_at, categories(name)"
         )
         .order("created_at", desc=True)
         .execute()
     )
 
+    videos = result.data
+
+    # Generate signed thumbnail URLs
+    for video in videos:
+
+        thumbnail_path = video.pop(
+            "thumbnail_path",
+            None
+        )
+
+        video["thumbnail_url"] = get_thumbnail_url(
+            thumbnail_path
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+
     return {
         "status": "success",
-        "videos": result.data
+        "videos": videos
     }
 
 
@@ -66,7 +119,8 @@ def stream_video(
             supabase.table("videos")
             .select(
                 "id, title, description, storage_path, "
-                "duration_seconds, categories(name)"
+                "duration_seconds, thumbnail_path, "
+                "categories(name)"
             )
             .eq("id", str(video_id))
             .execute()
@@ -117,16 +171,29 @@ def stream_video(
     response.headers["Cache-Control"] = "no-store"
 
     return {
+
         "status": "success",
 
         "video": {
+
             "id": video["id"],
+
             "title": video["title"],
+
             "description": video["description"],
+
             "duration_seconds": video["duration_seconds"],
-            "categories": video["categories"]
+
+            "categories": video["categories"],
+
+            "thumbnail_url": get_thumbnail_url(
+                video["thumbnail_path"]
+            )
+
         },
 
         "stream_url": signed_url,
+
         "expires_in": expires_in
+
     }

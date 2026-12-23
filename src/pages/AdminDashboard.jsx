@@ -29,7 +29,12 @@ export default function AdminDashboard() {
           <Film size={36} />
           <h2>Manage Videos</h2>
           <p>View, edit and delete uploaded videos.</p>
-          <span>Coming Soon</span>
+         <Link
+           to="/admin/manage-videos"
+           className="admin-btn"
+            >
+            Manage Videos
+</Link>
         </div>
 
       </div>

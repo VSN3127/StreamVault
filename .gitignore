@@ -31,3 +31,4 @@ dist-ssr
 backend/venv/
 __pycache__/
 *.pyc
+*.bak

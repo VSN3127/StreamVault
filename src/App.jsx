@@ -1,217 +1,198 @@
+import { Suspense, lazy, useEffect, useState } from "react";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 
-import { useEffect, useState } from "react";
-
-import {
-  Routes,
-  Route,
-  Navigate,
-  Outlet
-} from "react-router-dom";
-
-// Components
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 
-// Pages
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import AdminDashboard from "./pages/AdminDashboard";
-import AddVideo from "./pages/AddVideo";
-import WatchVideo from "./pages/WatchVideo";
 
-import AllVideos from "./pages/AllVideos";
-import Categories from "./pages/Categories";
-import WatchHistory from "./pages/WatchHistory";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-
-// Services and Context
 import { checkBackend } from "./services/api";
 import { useAuth } from "./context/AuthContext";
 
 import "./index.css";
 
-// Common Website Layout
+// Code-split secondary, tool, and admin routes for faster initial load
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const AllVideos = lazy(() => import("./pages/AllVideos"));
+const Categories = lazy(() => import("./pages/Categories"));
+const WatchHistory = lazy(() => import("./pages/WatchHistory"));
+const VideoCompressor = lazy(() => import("./pages/VideoCompressor"));
+const WatchVideo = lazy(() => import("./pages/WatchVideo"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AddVideo = lazy(() => import("./pages/AddVideo"));
+const ManageVideos = lazy(() => import("./pages/ManageVideos"));
+const EditVideo = lazy(() => import("./pages/EditVideo"));
+const CompressionStats = lazy(() => import("./pages/CompressionStats"));
+const VideoViewers = lazy(() => import("./pages/VideoViewers"));
+
+function RouteFallback() {
+  return <div className="library-message">Loading</div>;
+}
+
 function MainLayout() {
 
-  const [backendStatus, setBackendStatus] =
-    useState("Connecting...");
+  const [backendStatus, setBackendStatus] = useState("Connecting");
 
   useEffect(() => {
+    let active = true;
 
     checkBackend()
-      .then(data => {
-
-        if (data.status === "healthy") {
-          setBackendStatus("Connected");
-        } else {
-          setBackendStatus("Unexpected response");
-        }
-
+      .then((data) => {
+        if (!active) return;
+        setBackendStatus(
+          data.status === "healthy" ? "Connected" : "Degraded"
+        );
       })
-      .catch(error => {
-
-        console.error(error);
-        setBackendStatus("Disconnected");
-
+      .catch(() => {
+        if (active) setBackendStatus("Offline");
       });
 
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
-
     <div className="app">
-
       <Navbar />
 
       <div className="layout">
-
-        <Sidebar />
+        <Sidebar backendStatus={backendStatus} />
 
         <main className="main-content">
-
-          <div className="backend-status">
-
-            <span
-              className={
-                backendStatus === "Connected"
-                  ? "status-online"
-                  : "status-offline"
-              }
-            />
-
-            Backend: {backendStatus}
-
-          </div>
-
-          <Outlet />
-
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
         </main>
-
       </div>
-
     </div>
-
   );
 }
 
-// Main Application
 function App() {
 
   const { user, loading } = useAuth();
 
   if (loading) {
-
     return (
-      <div className="auth-page">
-        Loading StreamVault...
+      <div className="auth-page" style={{ color: "var(--text-muted)" }}>
+        Loading StreamVault
       </div>
     );
-
   }
 
   return (
+    <Suspense
+      fallback={
+        <div className="auth-page" style={{ color: "var(--text-muted)" }}>
+          Loading StreamVault
+        </div>
+      }
+    >
+      <Routes>
+        <Route
+          path="/login"
+          element={user ? <Navigate to="/" replace /> : <Login />}
+        />
 
-    <Routes>
+        <Route
+          path="/signup"
+          element={user ? <Navigate to="/" replace /> : <Signup />}
+        />
 
-      {/* Login */}
-      <Route
-        path="/login"
-        element={
-          user
-            ? <Navigate to="/" replace />
-            : <Login />
-        }
-      />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Signup */}
-      <Route
-        path="/signup"
-        element={
-          user
-            ? <Navigate to="/" replace />
-            : <Signup />
-        }
-      />
+        {/* Main app shell (includes Admin routes) */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/" element={<Home />} />
+          <Route path="/videos" element={<AllVideos />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/history" element={<WatchHistory />} />
+          <Route path="/compress" element={<VideoCompressor />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
 
-      {/* Forgot Password */}
-      <Route
-        path="/forgot-password"
-        element={<ForgotPassword />}
-      />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboard />
+              </AdminRoute>
+            }
+          />
 
-      {/* Reset Password */}
-      <Route
-        path="/reset-password"
-        element={<ResetPassword />}
-      />
+          <Route
+            path="/admin/add-video"
+            element={
+              <AdminRoute>
+                <AddVideo />
+              </AdminRoute>
+            }
+          />
 
-      {/* Protected Main Pages */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <MainLayout />
-          </ProtectedRoute>
-        }
-      >
+          <Route
+            path="/admin/manage-videos"
+            element={
+              <AdminRoute>
+                <ManageVideos />
+              </AdminRoute>
+            }
+          />
 
-        <Route path="/" element={<Home />} />
+          <Route
+            path="/admin/edit-video/:videoId"
+            element={
+              <AdminRoute>
+                <EditVideo />
+              </AdminRoute>
+            }
+          />
 
-        <Route path="/videos" element={<AllVideos />} />
+          <Route
+            path="/admin/compression-stats"
+            element={
+              <AdminRoute>
+                <CompressionStats />
+              </AdminRoute>
+            }
+          />
 
-        <Route path="/categories" element={<Categories />} />
+          <Route
+            path="/admin/videos/:videoId/viewers"
+            element={
+              <AdminRoute>
+                <VideoViewers />
+              </AdminRoute>
+            }
+          />
+        </Route>
 
-        <Route path="/history" element={<WatchHistory />} />
+        <Route
+          path="/watch/:videoId"
+          element={
+            <ProtectedRoute>
+              <WatchVideo />
+            </ProtectedRoute>
+          }
+        />
 
-        <Route path="/about" element={<About />} />
-
-        <Route path="/contact" element={<Contact />} />
-
-      </Route>
-
-      {/* Admin Dashboard */}
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminDashboard />
-          </AdminRoute>
-        }
-      />
-
-      {/* Admin Video Upload */}
-      <Route
-        path="/admin/add-video"
-        element={
-          <AdminRoute>
-            <AddVideo />
-          </AdminRoute>
-        }
-      />
-
-      {/* Watch Video */}
-      <Route
-        path="/watch/:videoId"
-        element={
-          <ProtectedRoute>
-            <WatchVideo />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Invalid URL */}
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
-
-    </Routes>
-
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

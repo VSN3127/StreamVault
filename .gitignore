@@ -28,6 +28,7 @@ dist-ssr
 !.env.example
 
 # Python
+venv/
 backend/venv/
 __pycache__/
 *.pyc

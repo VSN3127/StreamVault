@@ -1,11 +1,5 @@
-
 import { useState } from "react";
-import {
-  useNavigate,
-  useSearchParams,
-  useLocation
-} from "react-router-dom";
-
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import {
   Play,
   Search,
@@ -15,206 +9,137 @@ import {
   ShieldCheck,
   X
 } from "lucide-react";
-
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
 
   const { user, profile, isAdmin, logout } = useAuth();
-
   const navigate = useNavigate();
   const location = useLocation();
-
-  const [searchParams, setSearchParams] =
-    useSearchParams();
-
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("search") || "";
 
   const [showMenu, setShowMenu] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // Search Videos
   function handleSearch(value) {
-
     const params = new URLSearchParams();
-
     if (value) {
       params.set("search", value);
     }
 
     if (location.pathname === "/") {
-
       setSearchParams(params, { replace: true });
-
     } else {
-
       navigate({
         pathname: "/",
         search: params.toString()
       });
-
     }
   }
 
-  // Open Admin Dashboard
   function handleAdminDashboard() {
-
     setShowMenu(false);
     navigate("/admin");
-
   }
 
-  // Logout Function
   async function handleLogout() {
-
     setLoggingOut(true);
-
     try {
-
       await logout();
       setShowMenu(false);
       navigate("/login", { replace: true });
-
     } catch (error) {
-
-      alert(error.message || "Logout failed.");
-
+      alert(error.message || "Logout failed");
     } finally {
-
       setLoggingOut(false);
-
     }
   }
 
   return (
-
     <header className="navbar">
-
-      {/* Website Logo */}
-      <div
+      <button
+        type="button"
         className="logo"
         onClick={() => navigate("/")}
-        style={{ cursor: "pointer" }}
       >
-        <Play size={28} fill="currentColor" />
+        <Play size={18} strokeWidth={1.75} fill="currentColor" />
         <span>StreamVault</span>
-      </div>
+      </button>
 
-      {/* Search Box */}
       <div className="search-box">
-
-        <Search size={20} />
-
+        <Search size={16} strokeWidth={1.5} />
         <input
           type="text"
-          placeholder="Search videos..."
+          placeholder="Search"
           aria-label="Search videos"
           value={searchQuery}
-          onChange={(e) =>
-            handleSearch(e.target.value)
-          }
+          onChange={(e) => handleSearch(e.target.value)}
         />
-
         {searchQuery && (
-
           <button
             type="button"
             className="clear-search"
             onClick={() => handleSearch("")}
             aria-label="Clear search"
           >
-            <X size={18} />
+            <X size={14} strokeWidth={1.5} />
           </button>
-
         )}
-
       </div>
 
-      {/* Profile Section */}
       <div className="profile-container">
-
         <button
           type="button"
           className="profile-button"
           onClick={() => setShowMenu(!showMenu)}
           aria-expanded={showMenu}
         >
-
-          <UserCircle size={30} />
-
+          <UserCircle size={18} strokeWidth={1.5} />
           <div className="profile-info">
-
             <span className="profile-name">
               {profile?.full_name || "User"}
             </span>
-
             <span className="profile-role">
-              {isAdmin ? "Administrator" : "Member"}
+              {isAdmin ? "Admin" : "Member"}
             </span>
-
           </div>
-
-          <ChevronDown size={16} />
-
+          <ChevronDown size={14} strokeWidth={1.5} />
         </button>
 
-        {/* Profile Dropdown */}
         {showMenu && (
-
           <div className="profile-dropdown">
-
             <div className="dropdown-user">
-
-              <strong>
-                {profile?.full_name || "User"}
-              </strong>
-
+              <strong>{profile?.full_name || "User"}</strong>
               <span>{user?.email}</span>
-
               <span className="role-tag">
-                {isAdmin ? "Admin" : "User"}
+                {isAdmin ? "admin" : "member"}
               </span>
-
             </div>
 
-            {/* Admin Dashboard Button */}
             {isAdmin && (
-
               <button
                 type="button"
                 className="dropdown-admin"
                 onClick={handleAdminDashboard}
               >
-
-                <ShieldCheck size={18} />
-
-                Admin Dashboard
-
+                <ShieldCheck size={16} strokeWidth={1.5} />
+                Admin overview
               </button>
-
             )}
 
-            {/* Logout Button */}
             <button
               type="button"
               className="logout-button"
               onClick={handleLogout}
               disabled={loggingOut}
             >
-
-              <LogOut size={18} />
-
-              {loggingOut ? "Signing out..." : "Logout"}
-
+              <LogOut size={16} strokeWidth={1.5} />
+              {loggingOut ? "Signing out" : "Sign out"}
             </button>
-
           </div>
-
         )}
-
       </div>
-
     </header>
-
   );
 }

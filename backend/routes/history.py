@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from dependencies.auth import get_current_user
 from services.supabase_client import supabase
-from routes.videos import get_thumbnail_url
+from routes.videos import get_thumbnail_urls
 
 
 router = APIRouter(
@@ -44,23 +44,21 @@ def get_watch_history(
         .execute()
     )
 
-    history = result.data
+    history = result.data or []
 
-    # Generate private thumbnail URLs
+    # Batch-sign private thumbnail URLs in one request
+    thumb_paths = [
+        item["videos"].get("thumbnail_path")
+        for item in history
+        if item.get("videos")
+    ]
+    thumb_map = get_thumbnail_urls(thumb_paths)
+
     for item in history:
-
         video = item.get("videos")
-
         if video:
-
-            thumbnail_path = video.pop(
-                "thumbnail_path",
-                None
-            )
-
-            video["thumbnail_url"] = get_thumbnail_url(
-                thumbnail_path
-            )
+            thumbnail_path = video.pop("thumbnail_path", None)
+            video["thumbnail_url"] = thumb_map.get(thumbnail_path)
 
     response.headers["Cache-Control"] = "no-store"
 

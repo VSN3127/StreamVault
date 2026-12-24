@@ -1,74 +1,50 @@
-
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import { ShieldCheck, SearchX } from "lucide-react";
+import { useSearchParams, Link } from "react-router-dom";
+import { SearchX } from "lucide-react";
 
 import VideoCard from "../components/VideoCard";
-
-import {
-  getVideos,
-  getCategories
-} from "../services/api";
+import { getVideos, getCategories } from "../services/api";
 
 function Home() {
 
   const [videos, setVideos] = useState([]);
   const [categories, setCategories] = useState(["All"]);
-
-  const [selectedCategory, setSelectedCategory] =
-    useState("All");
-
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [searchParams] = useSearchParams();
-
   const searchQuery = searchParams.get("search") || "";
-
   const searchText = searchQuery.trim().toLowerCase();
 
-  // Fetch videos and categories
   useEffect(() => {
-
     let active = true;
 
     async function loadData() {
-
       try {
-
         setLoading(true);
         setError("");
 
-        const [videoData, categoryData] =
-          await Promise.all([
-            getVideos(),
-            getCategories()
-          ]);
+        const [videoData, categoryData] = await Promise.all([
+          getVideos(),
+          getCategories()
+        ]);
 
         if (!active) return;
 
         setVideos(videoData.videos || []);
-
         setCategories([
           "All",
-          ...(categoryData.categories || [])
-            .map(category => category.name)
+          ...(categoryData.categories || []).map((c) => c.name)
         ]);
-
-      } catch (error) {
-
+      } catch (err) {
         if (active) {
-          setError(
-            error.message || "Failed to load videos."
-          );
+          setError(err.message || "Failed to load videos");
         }
-
       } finally {
-
         if (active) {
           setLoading(false);
         }
-
       }
     }
 
@@ -77,184 +53,107 @@ function Home() {
     return () => {
       active = false;
     };
-
   }, []);
 
-  // Filter videos by category and search
-  const filteredVideos = videos.filter(video => {
-
+  const filteredVideos = videos.filter((video) => {
     const matchesCategory =
       selectedCategory === "All" ||
       video.categories?.name === selectedCategory;
 
     const matchesSearch =
-      (video.title || "")
-        .toLowerCase().includes(searchText) ||
-
-      (video.description || "")
-        .toLowerCase().includes(searchText) ||
-
-      (video.categories?.name || "")
-        .toLowerCase().includes(searchText);
+      (video.title || "").toLowerCase().includes(searchText) ||
+      (video.description || "").toLowerCase().includes(searchText) ||
+      (video.categories?.name || "").toLowerCase().includes(searchText);
 
     return matchesCategory && matchesSearch;
-
   });
 
+  const videoLabel = filteredVideos.length === 1 ? "video" : "videos";
+
   return (
-
-    <div className="home">
-
-      {/* Hero Section */}
-      {!searchText && (
-
-        <section className="hero">
-
-          <div className="hero-badge">
-
-            <ShieldCheck size={18} />
-
-            Private Streaming Platform
-
-          </div>
-
-          <h1>Welcome to StreamVault</h1>
-
+    <div className="content-page">
+      <div className="home-header">
+        <div className="home-header-text">
+          <h1>
+            {searchText
+              ? `Results for "${searchQuery}"`
+              : "Video library"}
+          </h1>
           <p>
-            Discover and enjoy your exclusive video
-            collection in one place.
+            {searchText
+              ? "Filtered across titles, descriptions, and categories"
+              : "Private streaming collection with adaptive H.264 compression"}
           </p>
+        </div>
 
-          <button
-            className="primary-button"
-            onClick={() =>
-              document.getElementById("videos")
-                .scrollIntoView({ behavior: "smooth" })
-            }
-          >
+        {!loading && !error && (
+          <div className="home-meta">
+            <span>{videos.length} {videos.length === 1 ? "video" : "videos"}</span>
+            <span className="home-meta-dot">/</span>
+            <span>{Math.max(0, categories.length - 1)} categories</span>
+            <span className="home-meta-dot">/</span>
+            <Link to="/compress" className="report-link">
+              Compress MP4
+            </Link>
+          </div>
+        )}
+      </div>
 
-            Explore Videos
-
-          </button>
-
-        </section>
-
-      )}
-
-      {/* Dynamic Categories */}
       <section className="categories">
-
-        {categories.map(category => (
-
+        {categories.map((category) => (
           <button
             key={category}
+            type="button"
             className={
               selectedCategory === category
                 ? "category active-category"
                 : "category"
             }
-            onClick={() =>
-              setSelectedCategory(category)
-            }
+            onClick={() => setSelectedCategory(category)}
           >
-
             {category}
-
           </button>
-
         ))}
-
       </section>
 
-      {/* Actual Videos */}
       <section id="videos">
-
-        <h2 className="section-title">
-
-          {searchText
-            ? `Search Results for "${searchQuery}"`
-            : selectedCategory === "All"
-              ? "Featured Videos"
-              : selectedCategory + " Videos"}
-
-        </h2>
-
-        {/* Search Result Count */}
         {searchText && !loading && !error && (
-
           <p className="search-result-count">
-
-            {filteredVideos.length} video(s) found
-
+            {filteredVideos.length} {videoLabel}
           </p>
-
         )}
 
-        {/* Loading Message */}
         {loading && (
-
-          <div className="library-message">
-            Loading videos...
-          </div>
-
+          <div className="library-message">Loading videos</div>
         )}
 
-        {/* Error Message */}
         {!loading && error && (
+          <div className="library-message library-error">{error}</div>
+        )}
 
-          <div className="library-message library-error">
-            {error}
+        {!loading && !error && filteredVideos.length === 0 && (
+          <div className="empty-search">
+            <SearchX size={24} strokeWidth={1.5} />
+            <h3>
+              {searchText ? "No matching videos" : "No videos yet"}
+            </h3>
+            <p>
+              {searchText
+                ? "Try another keyword or clear the search"
+                : "No videos are available in this category"}
+            </p>
           </div>
-
         )}
 
-        {/* Empty Results */}
-        {!loading &&
-          !error &&
-          filteredVideos.length === 0 && (
-
-            <div className="library-message empty-search">
-
-              <SearchX size={48} />
-
-              <h3>
-                {searchText
-                  ? "No matching videos found"
-                  : "No videos available"}
-              </h3>
-
-              <p>
-                {searchText
-                  ? "Try searching with another keyword."
-                  : "No videos available in this category."}
-              </p>
-
-            </div>
-
-        )}
-
-        {/* Video Grid */}
-        {!loading && !error && (
-
+        {!loading && !error && filteredVideos.length > 0 && (
           <div className="video-grid">
-
-            {filteredVideos.map(video => (
-
-              <VideoCard
-                key={video.id}
-                video={video}
-              />
-
+            {filteredVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
             ))}
-
           </div>
-
         )}
-
       </section>
-
     </div>
-
   );
 }
 

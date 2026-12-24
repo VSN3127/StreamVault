@@ -1,18 +1,12 @@
-
-/* Watch History Card Layout */
-
 .history-list .history-card {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: 20px;
-  padding: 18px;
+  padding: 16px;
   width: 100%;
-  box-sizing: border-box;
   overflow: hidden;
 }
-
-/* Fixed Thumbnail Container */
 
 .history-card .history-thumbnail {
   position: relative;
@@ -22,28 +16,21 @@
   max-width: 160px;
   flex: 0 0 160px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 6px;
+  background: var(--bg-deep);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* Actual Thumbnail Image */
-
 .history-thumbnail img.history-thumbnail-image {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-width: 100%;
-  max-height: 100%;
   object-fit: cover;
   display: block;
-  transform: none;
 }
-
-/* Video Information */
 
 .history-card .history-info {
   flex: 1;
@@ -51,35 +38,29 @@
   overflow-wrap: anywhere;
 }
 
-/* Watched Percentage */
-
 .history-card .history-percentage {
   display: block;
-  color: #a78bfa;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
   font-size: 12px;
-  font-weight: 600;
-  margin-top: 5px;
+  margin-top: 4px;
 }
-
-/* Playback Position */
 
 .history-card .history-time {
   display: block;
-  margin-top: 5px;
-  font-size: 13px;
-  color: #c4b5fd;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text-muted);
 }
-
-/* Continue Watching Button */
 
 .history-card .continue-button {
   flex-shrink: 0;
 }
 
-/* Mobile Responsive Layout */
-
 @media (max-width: 650px) {
-
   .history-list .history-card {
     flex-direction: column;
     align-items: stretch;
@@ -96,7 +77,5 @@
 
   .history-card .continue-button {
     width: 100%;
-    box-sizing: border-box;
   }
-
 }

@@ -1,79 +1,40 @@
-
-import {
-  Mail,
-  MessageCircle,
-  ShieldCheck,
-  HelpCircle
-} from "lucide-react";
+import { HelpCircle, ShieldCheck, MessageCircle } from "lucide-react";
 
 export default function Contact() {
-
   return (
-
     <div className="content-page">
-
       <div className="page-heading">
-        <Mail size={32} />
-        <h1>Contact Us</h1>
-        <p>Need help with StreamVault?</p>
+        <h1>Contact</h1>
+        <p>Reach your workspace administrator for access or playback issues</p>
       </div>
 
       <div className="feature-grid">
-
         <div className="feature-card">
-
-          <HelpCircle size={32} />
-
-          <h3>General Support</h3>
-
-          <p>
-            Contact your platform administrator
-            for account or video playback issues.
-          </p>
-
+          <HelpCircle size={18} strokeWidth={1.5} />
+          <h3>Account support</h3>
+          <p>Contact your administrator for role changes or playback errors.</p>
         </div>
 
         <div className="feature-card">
-
-          <ShieldCheck size={32} />
-
-          <h3>Security Support</h3>
-
-          <p>
-            Report unauthorized access or
-            suspicious activity to the administrator.
-          </p>
-
+          <ShieldCheck size={18} strokeWidth={1.5} />
+          <h3>Security</h3>
+          <p>Report unauthorized access or account issues directly to the admin.</p>
         </div>
 
         <div className="feature-card">
-
-          <MessageCircle size={32} />
-
+          <MessageCircle size={18} strokeWidth={1.5} />
           <h3>Feedback</h3>
-
-          <p>
-            Share your suggestions to help improve
-            the StreamVault experience.
-          </p>
-
+          <p>Share suggestions to improve StreamVault features and compression presets.</p>
         </div>
-
       </div>
 
       <div className="info-panel">
-
-        <h2>Support Information</h2>
-
+        <h2>Support channel</h2>
         <p>
-          Online support and contact submission
-          are not currently available.
-          Please contact your administrator directly.
+          In-app ticket submission is not enabled in this deployment. Contact
+          your StreamVault administrator directly for assistance.
         </p>
-
       </div>
-
     </div>
-
   );
 }

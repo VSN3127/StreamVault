@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Play, Mail, ArrowLeft } from "lucide-react";
@@ -15,94 +14,69 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
-
     e.preventDefault();
     setError("");
     setSuccess("");
     setLoading(true);
 
     try {
-
       await forgotPassword(email.trim());
-
       setSuccess(
-        "If your account exists, a password reset link will be sent to your email."
+        "If an account exists for this email, a reset link has been sent."
       );
-
     } catch (err) {
-
-      setError(err.message || "Unable to send reset link.");
-
+      setError(err.message || "Unable to send reset link");
     } finally {
-
       setLoading(false);
     }
   }
 
   return (
-
     <div className="auth-page">
-
       <div className="auth-card">
-
         <div className="auth-logo">
-          <Play size={30} fill="currentColor" />
+          <Play size={18} strokeWidth={1.75} fill="currentColor" />
           <span>StreamVault</span>
         </div>
 
-        <h1>Forgot Password?</h1>
-
+        <h1>Reset password</h1>
         <p className="auth-subtitle">
-          Enter your registered email to reset your password.
+          Enter your registered email to receive a reset link
         </p>
 
-        {error && (
-          <div className="auth-error">{error}</div>
-        )}
-
-        {success && (
-          <div className="auth-success">{success}</div>
-        )}
+        {error && <div className="auth-error">{error}</div>}
+        {success && <div className="auth-success">{success}</div>}
 
         <form onSubmit={handleSubmit}>
-
-          <label>Email Address</label>
-
+          <label htmlFor="forgot-email">Email</label>
           <div className="auth-input">
-
-            <Mail size={19} />
-
+            <Mail size={16} strokeWidth={1.5} />
             <input
+              id="forgot-email"
               type="email"
-              placeholder="Enter registered email"
+              placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               required
             />
-
           </div>
 
-          <button
-            type="submit"
-            className="auth-button"
-            disabled={loading}
-          >
-            {loading ? "Sending..." : "Send Reset Link"}
+          <button type="submit" className="auth-button" disabled={loading}>
+            {loading ? "Sending" : "Send reset link"}
           </button>
-
         </form>
 
         <p className="auth-footer">
-
-          <Link to="/login">
-            <ArrowLeft size={14} /> Back to Login
+          <Link
+            to="/login"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <ArrowLeft size={14} strokeWidth={1.5} />
+            Back to sign in
           </Link>
-
         </p>
-
       </div>
-
     </div>
   );
 }

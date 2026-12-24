@@ -1,6 +1,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import { clearApiCache } from "../services/api";
 
 const AuthContext = createContext(null);
 
@@ -104,6 +105,8 @@ export function AuthProvider({ children }) {
     const { error } = await supabase.auth.signOut();
 
     if (error) throw error;
+
+    clearApiCache();
   }
 
   // Forgot password

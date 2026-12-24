@@ -5,7 +5,8 @@ from fastapi import (
     UploadFile,
     File,
     Form,
-    HTTPException
+    HTTPException,
+    Response
 )
 
 from uuid import uuid4, UUID
@@ -13,12 +14,18 @@ from pydantic import BaseModel, Field
 
 import subprocess
 import logging
+import threading
+import time
 
 from dependencies.auth import require_admin
 from services.supabase_client import supabase
 from services.video_processor import process_video
 from services.video_compressor import compress_video
-from routes.videos import get_thumbnail_url
+from routes.videos import (
+    get_thumbnail_url,
+    get_thumbnail_urls,
+    invalidate_videos_cache
+)
 
 
 router = APIRouter(
@@ -29,6 +36,172 @@ router = APIRouter(
 logger = logging.getLogger(__name__)
 
 MAX_VIDEO_SIZE = 50 * 1024 * 1024
+
+COMPRESSION_COLUMNS = (
+    "original_size_bytes, compressed_size_bytes, saved_bytes, "
+    "saved_percentage, compression_enabled, compression_applied, "
+    "compression_quality, quality_score, compression_preset, "
+    "processing_time_seconds, total_attempts, "
+    "resolution_width, resolution_height, fps, compression_details"
+)
+
+
+def is_completed_watch(progress_seconds, duration_seconds):
+    progress = progress_seconds or 0
+    duration = duration_seconds or 0
+    return duration > 0 and progress > 0 and progress >= duration - 1
+
+
+def get_video_view_counts():
+    """Return per-video viewer and completion counts from watch_history."""
+    try:
+        rows = (
+            supabase.table("watch_history")
+            .select("video_id, user_id, progress_seconds")
+            .execute()
+        ).data or []
+    except Exception:
+        logger.exception("Unable to load watch history counts")
+        return {}, set(), 0
+
+    counts = {}
+    unique_users = set()
+
+    for row in rows:
+        vid = row.get("video_id")
+        uid = row.get("user_id")
+        if vid:
+            counts.setdefault(vid, []).append(row.get("progress_seconds") or 0)
+        if uid:
+            unique_users.add(uid)
+
+    return counts, unique_users, len(rows)
+
+
+_email_cache_lock = threading.Lock()
+_email_cache: tuple[float, dict[str, str | None]] | None = None
+EMAIL_CACHE_TTL_SECONDS = 60
+
+
+def get_user_email_map(user_ids):
+    """Best-effort cached lookup of user emails from Supabase Auth Admin API."""
+    global _email_cache
+    target_ids = {str(uid) for uid in user_ids if uid}
+    if not target_ids:
+        return {}
+
+    now = time.monotonic()
+    with _email_cache_lock:
+        if _email_cache and now < _email_cache[0]:
+            cached_map = _email_cache[1]
+            if target_ids.issubset(cached_map.keys()):
+                return {uid: cached_map[uid] for uid in target_ids}
+
+    emails = {}
+    try:
+        page = 1
+        per_page = 1000
+        while True:
+            users = supabase.auth.admin.list_users(
+                page=page,
+                per_page=per_page
+            )
+            if not users:
+                break
+            for user in users:
+                uid = str(getattr(user, "id", ""))
+                if uid:
+                    emails[uid] = getattr(user, "email", None)
+            if len(users) < per_page:
+                break
+            page += 1
+        with _email_cache_lock:
+            _email_cache = (time.monotonic() + EMAIL_CACHE_TTL_SECONDS, emails)
+    except Exception:
+        logger.warning(
+            "Unable to list auth users for email lookup",
+            exc_info=True
+        )
+
+    return {uid: emails.get(uid) for uid in target_ids}
+
+
+def build_compression_summary(videos):
+    """Compute aggregate compression statistics across videos."""
+    total_videos = len(videos)
+    videos_with_stats = 0
+    compressed_videos = 0
+    retained_original_videos = 0
+    disabled_videos = 0
+
+    total_original_bytes = 0
+    total_compressed_bytes = 0
+    total_saved_bytes = 0
+
+    ssim_scores = []
+    processing_times = []
+
+    for video in videos:
+        orig = video.get("original_size_bytes")
+        comp = video.get("compressed_size_bytes")
+        enabled = video.get("compression_enabled")
+        applied = bool(video.get("compression_applied"))
+
+        if orig is not None and comp is not None:
+            videos_with_stats += 1
+            total_original_bytes += int(orig)
+            total_compressed_bytes += int(comp)
+            saved = video.get("saved_bytes")
+            total_saved_bytes += int(saved) if saved is not None else (int(orig) - int(comp))
+
+        if applied:
+            compressed_videos += 1
+        elif enabled is False:
+            disabled_videos += 1
+        elif orig is not None:
+            retained_original_videos += 1
+
+        score = video.get("quality_score")
+        if applied and score is not None:
+            ssim_scores.append(float(score))
+
+        proc_time = video.get("processing_time_seconds")
+        if proc_time is not None:
+            processing_times.append(float(proc_time))
+
+    overall_saved_percentage = (
+        round(total_saved_bytes * 100 / total_original_bytes, 2)
+        if total_original_bytes > 0
+        else 0.0
+    )
+
+    average_ssim = (
+        round(sum(ssim_scores) / len(ssim_scores), 6)
+        if ssim_scores
+        else None
+    )
+
+    total_processing_time = round(sum(processing_times), 2)
+    average_processing_time = (
+        round(sum(processing_times) / len(processing_times), 2)
+        if processing_times
+        else None
+    )
+
+    return {
+        "total_videos": total_videos,
+        "videos_with_stats": videos_with_stats,
+        "compressed_videos": compressed_videos,
+        "retained_original_videos": retained_original_videos,
+        "disabled_videos": disabled_videos,
+        "total_original_bytes": total_original_bytes,
+        "total_compressed_bytes": total_compressed_bytes,
+        "total_saved_bytes": total_saved_bytes,
+        "overall_saved_percentage": overall_saved_percentage,
+        "average_ssim": average_ssim,
+        "average_processing_time_seconds": average_processing_time,
+        "total_processing_time_seconds": total_processing_time
+    }
 
 
 # ==========================================
@@ -349,6 +522,8 @@ def upload_video(
             detail="Unable to upload video or thumbnail"
         )
 
+    invalidate_videos_cache()
+
     # Return video and compression information
     return {
 
@@ -375,11 +550,78 @@ class VideoUpdate(BaseModel):
 
 
 # ==========================================
+# GET ADMIN OVERVIEW STATS
+# ==========================================
+
+@router.get("/overview")
+def get_admin_overview(
+    response: Response,
+    admin: dict = Depends(require_admin)
+):
+
+    videos = (
+        supabase.table("videos")
+        .select(f"id, {COMPRESSION_COLUMNS}")
+        .execute()
+    ).data or []
+
+    compression_summary = build_compression_summary(videos)
+    _, unique_users, total_views = get_video_view_counts()
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {
+        "status": "success",
+        "overview": {
+            "total_videos": compression_summary["total_videos"],
+            "compressed_videos": compression_summary["compressed_videos"],
+            "total_saved_bytes": compression_summary["total_saved_bytes"],
+            "overall_saved_percentage": compression_summary["overall_saved_percentage"],
+            "total_views": total_views,
+            "unique_viewers": len(unique_users)
+        }
+    }
+
+
+# ==========================================
+# GET COMPRESSION STATISTICS
+# ==========================================
+
+@router.get("/compression-stats")
+def get_compression_stats(
+    response: Response,
+    admin: dict = Depends(require_admin)
+):
+
+    result = (
+        supabase.table("videos")
+        .select(
+            "id, title, duration_seconds, created_at, "
+            f"categories(name), {COMPRESSION_COLUMNS}"
+        )
+        .order("created_at", desc=True)
+        .execute()
+    )
+
+    videos = result.data or []
+    summary = build_compression_summary(videos)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {
+        "status": "success",
+        "summary": summary,
+        "videos": videos
+    }
+
+
+# ==========================================
 # GET ALL VIDEOS FOR ADMIN
 # ==========================================
 
 @router.get("/videos")
 def get_admin_videos(
+    response: Response,
     admin: dict = Depends(require_admin)
 ):
 
@@ -388,13 +630,15 @@ def get_admin_videos(
         .select(
             "id, title, description, category_id, "
             "duration_seconds, thumbnail_path, "
-            "created_at, categories(name)"
+            f"created_at, categories(name), {COMPRESSION_COLUMNS}"
         )
         .order("created_at", desc=True)
         .execute()
     )
 
-    videos = result.data
+    videos = result.data or []
+    thumb_map = get_thumbnail_urls([v.get("thumbnail_path") for v in videos])
+    view_counts, _, _ = get_video_view_counts()
 
     for video in videos:
 
@@ -403,13 +647,140 @@ def get_admin_videos(
             None
         )
 
-        video["thumbnail_url"] = get_thumbnail_url(
-            thumbnail_path
+        video["thumbnail_url"] = thumb_map.get(thumbnail_path)
+
+        progress_list = view_counts.get(video["id"], [])
+        duration = video.get("duration_seconds") or 0
+
+        video["view_count"] = len(progress_list)
+        video["completed_count"] = sum(
+            1 for p in progress_list
+            if is_completed_watch(p, duration)
         )
+
+    response.headers["Cache-Control"] = "no-store"
 
     return {
         "status": "success",
         "videos": videos
+    }
+
+
+# ==========================================
+# GET VIEWERS FOR A VIDEO
+# ==========================================
+
+@router.get("/videos/{video_id}/viewers")
+def get_video_viewers(
+    video_id: UUID,
+    response: Response,
+    admin: dict = Depends(require_admin)
+):
+
+    video_result = (
+        supabase.table("videos")
+        .select(
+            "id, title, duration_seconds, thumbnail_path, "
+            "created_at, categories(name)"
+        )
+        .eq("id", str(video_id))
+        .execute()
+    )
+
+    if not video_result.data:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Video not found"
+        )
+
+    video = video_result.data[0]
+    thumbnail_path = video.pop("thumbnail_path", None)
+    video["thumbnail_url"] = get_thumbnail_url(thumbnail_path)
+
+    duration = video.get("duration_seconds") or 0
+
+    history_rows = (
+        supabase.table("watch_history")
+        .select("user_id, progress_seconds, watched_at")
+        .eq("video_id", str(video_id))
+        .order("watched_at", desc=True)
+        .execute()
+    ).data or []
+
+    user_ids = list({
+        row["user_id"]
+        for row in history_rows
+        if row.get("user_id")
+    })
+
+    profiles_by_id = {}
+
+    if user_ids:
+        profiles_rows = (
+            supabase.table("profiles")
+            .select("id, full_name, role")
+            .in_("id", user_ids)
+            .execute()
+        ).data or []
+
+        profiles_by_id = {
+            row["id"]: row
+            for row in profiles_rows
+        }
+
+    emails_by_id = get_user_email_map(user_ids)
+
+    viewers = []
+    completed_count = 0
+    progress_percentages = []
+
+    for row in history_rows:
+        uid = row["user_id"]
+        profile = profiles_by_id.get(uid, {})
+        progress = row.get("progress_seconds") or 0
+
+        if duration > 0:
+            pct = min(100, round(progress * 100 / duration))
+            progress_percentages.append(pct)
+        else:
+            pct = 0
+
+        completed = is_completed_watch(progress, duration)
+        if completed:
+            completed_count += 1
+
+        viewers.append({
+            "user_id": uid,
+            "full_name": profile.get("full_name") or "Unknown User",
+            "email": emails_by_id.get(str(uid)),
+            "role": profile.get("role") or "user",
+            "progress_seconds": progress,
+            "duration_seconds": duration,
+            "progress_percent": pct,
+            "completed": completed,
+            "watched_at": row.get("watched_at")
+        })
+
+    total_viewers = len(viewers)
+    avg_progress = (
+        round(sum(progress_percentages) / len(progress_percentages), 1)
+        if progress_percentages
+        else 0.0
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {
+        "status": "success",
+        "video": video,
+        "summary": {
+            "total_viewers": total_viewers,
+            "completed_viewers": completed_count,
+            "in_progress_viewers": total_viewers - completed_count,
+            "average_progress_percent": avg_progress
+        },
+        "viewers": viewers
     }
 
 
@@ -428,7 +799,7 @@ def get_admin_video(
         .select(
             "id, title, description, category_id, "
             "duration_seconds, thumbnail_path, "
-            "categories(name)"
+            f"categories(name), {COMPRESSION_COLUMNS}"
         )
         .eq("id", str(video_id))
         .execute()
@@ -511,6 +882,8 @@ def update_video(
             status_code=404,
             detail="Video not found"
         )
+
+    invalidate_videos_cache()
 
     return {
         "status": "success",
@@ -604,6 +977,7 @@ def delete_video(
             )
 
     if cleanup_failed:
+        invalidate_videos_cache()
 
         return {
             "status": "partial_success",
@@ -612,6 +986,8 @@ def delete_video(
                 "but storage cleanup requires attention"
             )
         }
+
+    invalidate_videos_cache()
 
     return {
         "status": "success",
